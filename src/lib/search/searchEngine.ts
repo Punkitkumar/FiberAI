@@ -6,7 +6,8 @@ export interface SearchFilters {
   companyName?: string;
   domain?: string;
   category?: string;
-  country?: string;
+  countries?: string[]; // Changed to array for multiple selection
+  requireAnyCountry?: boolean; // OR logic for countries (if true, matches any; if false, matches all)
   
   // Technology filters
   includeTechnologies?: string[];
@@ -114,7 +115,7 @@ export async function searchCompanies(
       }
     } else {
       // OR: company must have at least one technology
-      const allIds = [...new Set(companyIds.flat().map((row) => row.companyId))];
+      const allIds = Array.from(new Set(companyIds.flat().map((row) => row.companyId)));
       
       if (allIds.length === 0) {
         query = query.where('id', '=', -1); // Return empty result

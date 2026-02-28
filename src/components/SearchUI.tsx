@@ -22,6 +22,8 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
   });
   const [techSearch, setTechSearch] = useState('');
   const [showTechDropdown, setShowTechDropdown] = useState(false);
+  const [countrySearch, setCountrySearch] = useState('');
+  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
   const [companyNameSearch, setCompanyNameSearch] = useState('');
   const [showCompanyDropdown, setShowCompanyDropdown] = useState(false);
   const [companySuggestions, setCompanySuggestions] = useState<string[]>([]);
@@ -69,7 +71,7 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
         pattern.toLowerCase().includes(companyNameSearch.toLowerCase())
       );
       
-      setCompanySuggestions([...new Set([...suggestions, ...matchingPatterns])]);
+      setCompanySuggestions(Array.from(new Set([...suggestions, ...matchingPatterns])));
     } else {
       setCompanySuggestions([]);
     }
@@ -113,6 +115,24 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
     });
   };
 
+  const handleAddCountry = (country: string) => {
+    if (!filters.countries?.includes(country)) {
+      setFilters({
+        ...filters,
+        countries: [...(filters.countries || []), country],
+      });
+    }
+    setCountrySearch('');
+    setShowCountryDropdown(false);
+  };
+
+  const handleRemoveCountry = (country: string) => {
+    setFilters({
+      ...filters,
+      countries: filters.countries?.filter((c) => c !== country),
+    });
+  };
+
   const handleSearch = () => {
     setCurrentPage(0);
     onSearch(filters, pageSize, 0);
@@ -123,7 +143,7 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
       companyName: undefined,
       domain: undefined,
       category: undefined,
-      country: undefined,
+      countries: [],
       includeTechnologies: [],
       excludeTechnologies: [],
       requireAllIncluded: false,
@@ -145,7 +165,7 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
           <div className="relative">
             <input
               type="text"
-              placeholder="Search by company name..."
+              placeholder="Search by company name (checks if exists in database)..."
               value={filters.companyName || ''}
               onChange={(e) => {
                 setFilters({ ...filters, companyName: e.target.value || undefined });
@@ -174,6 +194,7 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
               </div>
             )}
           </div>
+          <p className="mt-1 text-xs text-gray-500">💡 Type to see suggestions of companies in database</p>
         </div>
 
         <div>
@@ -185,7 +206,7 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
             onChange={(e) => setFilters({ ...filters, domain: e.target.value || undefined })}
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
           />
-          <p className="mt-1 text-xs text-gray-500">Enter a domain name to search</p>
+          <p className="mt-1 text-xs text-gray-500">💡 Search for companies by exact domain (checks if domain exists in database)</p>
         </div>
 
         <div>
@@ -205,19 +226,56 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Country</label>
-          <select
-            value={filters.country || ''}
-            onChange={(e) => setFilters({ ...filters, country: e.target.value || undefined })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-          >
-            <option value="">Select a country...</option>
-            {filterOptions.countries.map((country) => (
-              <option key={country} value={country}>
-                {country}
-              </option>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Countries (Select Multiple)</label>
+          <div className="relative mb-2">
+            <input
+              type="text"
+              placeholder="Search countries... e.g., 'US', 'GB', 'CA'"
+              value={countrySearch}
+              onChange={(e) => {
+                setCountrySearch(e.target.value);
+                setShowCountryDropdown(true);
+              }}
+              onFocus={() => setShowCountryDropdown(true)}
+              onBlur={() => setTimeout(() => setShowCountryDropdown(false), 200)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+            />
+            {showCountryDropdown && filterOptions.countries.length > 0 && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-48 overflow-y-auto">
+                {filterOptions.countries
+                  .filter((c) =>
+                    c.toLowerCase().includes(countrySearch.toLowerCase()) &&
+                    !filters.countries?.includes(c)
+                  )
+                  .map((country) => (
+                    <button
+                      key={country}
+                      onClick={() => handleAddCountry(country)}
+                      className="w-full text-left px-3 py-2 hover:bg-blue-100 text-sm"
+                    >
+                      {country}
+                    </button>
+                  ))}
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {filters.countries?.map((country) => (
+              <div
+                key={country}
+                className="inline-flex items-center gap-2 px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm"
+              >
+                <span>{country}</span>
+                <button
+                  onClick={() => handleRemoveCountry(country)}
+                  className="font-bold hover:text-red-600"
+                >
+                  ×
+                </button>
+              </div>
             ))}
-          </select>
+          </div>
+          <p className="mt-2 text-xs text-gray-500">💡 Select multiple countries to find companies in any of them</p>
         </div>
       </div>
 
@@ -308,7 +366,7 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
               placeholder="Type to search technologies to exclude... e.g., 'Intercom'"
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
               onChange={(e) => setTechSearch(e.target.value)}
-              onFocus={() => {
+              onFocus={(e) => {
                 setShowTechDropdown(true);
                 setTechSearch(e.currentTarget.value);
               }}
@@ -357,10 +415,11 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
 
       {/* Stats Filters */}
       <div className="mb-6 p-4 bg-gray-50 rounded-md border border-gray-200">
-        <h3 className="text-lg font-semibold text-gray-800 mb-4">Technology Stats</h3>
+        <h3 className="text-lg font-semibold text-gray-800 mb-4">Technology Stack Stats</h3>
+        <p className="text-sm text-gray-600 mb-4">💡 Filter companies by how many technologies they use (technology stack size)</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Min Technologies</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Minimum Technologies Used</label>
             <input
               type="number"
               min="0"
@@ -368,12 +427,13 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
               onChange={(e) =>
                 setFilters({ ...filters, techCountMin: e.target.value ? parseInt(e.target.value) : undefined })
               }
-              placeholder="0"
+              placeholder="e.g., 5 for companies using 5+ technologies"
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
             />
+            <p className="mt-1 text-xs text-gray-500">Leave empty for no minimum</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Max Technologies</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Maximum Technologies Used</label>
             <input
               type="number"
               min="0"
@@ -381,10 +441,14 @@ export default function SearchUI({ onSearch, loading = false }: SearchUIProps) {
               onChange={(e) =>
                 setFilters({ ...filters, techCountMax: e.target.value ? parseInt(e.target.value) : undefined })
               }
-              placeholder="∞"
+              placeholder="e.g., 20 for companies using up to 20 technologies"
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
             />
+            <p className="mt-1 text-xs text-gray-500">Leave empty for no maximum</p>
           </div>
+        </div>
+        <div className="mt-4 p-3 bg-blue-50 rounded border border-blue-200">
+          <p className="text-xs text-blue-800"><strong>Example:</strong> Set min=5 to find well-established companies with 5+ technologies in their stack</p>
         </div>
       </div>
 

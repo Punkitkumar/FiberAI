@@ -34,7 +34,7 @@ export async function GET() {
     );
 
     const countries = await queryDatabase<{ country: string }>(
-      'SELECT DISTINCT country FROM companies WHERE country IS NOT NULL ORDER BY country ASC'
+      'SELECT DISTINCT UPPER(TRIM(country)) as country FROM companies WHERE country IS NOT NULL AND TRIM(country) != "" ORDER BY country ASC'
     );
 
     return NextResponse.json({
@@ -42,7 +42,7 @@ export async function GET() {
       data: {
         technologies,
         categories: categories.map((c) => c.category),
-        countries: countries.map((c) => c.country),
+        countries: [...new Set(countries.map((c) => c.country))].sort(), // Remove duplicates and ensure unique
       },
     });
   } catch (error) {

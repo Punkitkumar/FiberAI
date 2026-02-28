@@ -55,9 +55,10 @@ async function searchCompanies(
     params.push(`%${filters.category}%`);
   }
 
-  if (filters.country) {
-    whereConditions.push('country = ?');
-    params.push(filters.country);
+  if (filters.countries && filters.countries.length > 0) {
+    const countryPlaceholders = filters.countries.map(() => '?').join(',');
+    whereConditions.push(`UPPER(TRIM(country)) IN (${countryPlaceholders})`);
+    params.push(...filters.countries.map(c => c.toUpperCase()));
   }
 
   if (filters.techCountMin !== undefined) {

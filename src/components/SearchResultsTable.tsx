@@ -29,12 +29,38 @@ export default function SearchResultsTable({
 
   const handleSort = (column: keyof SearchResult) => {
     if (sortColumn === column) {
+      // Toggle sort order when clicking the same column
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
     } else {
+      // Set new column and default to ascending
       setSortColumn(column);
       setSortOrder('asc');
     }
   };
+
+  // Apply sorting to results
+  const sortedResults = [...results].sort((a, b) => {
+    if (!sortColumn) return 0;
+
+    const aValue = a[sortColumn];
+    const bValue = b[sortColumn];
+
+    // Handle null/undefined values
+    if (aValue === null || aValue === undefined) return sortOrder === 'asc' ? 1 : -1;
+    if (bValue === null || bValue === undefined) return sortOrder === 'asc' ? -1 : 1;
+
+    // Compare values
+    let comparison = 0;
+    if (typeof aValue === 'string' && typeof bValue === 'string') {
+      comparison = aValue.toLowerCase().localeCompare(bValue.toLowerCase());
+    } else if (typeof aValue === 'number' && typeof bValue === 'number') {
+      comparison = aValue - bValue;
+    } else {
+      comparison = String(aValue).localeCompare(String(bValue));
+    }
+
+    return sortOrder === 'asc' ? comparison : -comparison;
+  });
 
   return (
     <div className="w-full max-w-6xl mx-auto p-6 bg-white rounded-lg shadow-md">
@@ -108,7 +134,7 @@ export default function SearchResultsTable({
                 </tr>
               </thead>
               <tbody>
-                {results.map((result) => (
+                {sortedResults.map((result) => (
                   <tr key={result.id} className="hover:bg-gray-50">
                     <td className="border border-gray-300 px-4 py-2 font-mono text-sm text-blue-600">
                       <a href={`https://${result.domain}`} target="_blank" rel="noopener noreferrer">
